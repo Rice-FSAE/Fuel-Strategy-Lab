@@ -40,13 +40,14 @@
       <div class="setup-heading">
         <p class="eyebrow">Run configuration</p>
         <h2 id="setup-title">Set up your test</h2>
-        <p>Start with the illustrative RR01 setup or enter your own car and circuit.</p>
+        <p>Starts with RR01 on the 2023 Michigan IC Endurance circuit. All settings are editable.</p>
       </div>
       <form id="setup-form" novalidate>
         <fieldset>
           <legend>Circuit</legend>
           <label class="select-label" for="preset">Track source</label>
           <div class="select-wrap"><select id="preset">
+            <option value="michigan">2023 Michigan IC Endurance</option>
             <option value="technical">Technical Endurance (synthetic)</option>
             <option value="flow">Fast Test Circuit (synthetic)</option>
             <option value="imported" disabled>Imported circuit</option>
@@ -74,7 +75,7 @@
         </fieldset>
         <p id="setup-status" class="message" aria-live="polite"></p>
         <button class="run-button" type="submit" id="run">Run simulation</button>
-        <button class="reset-button" type="button" id="reset">Reset to RR01 example</button>
+        <button class="reset-button" type="button" id="reset">Reset to RR01 defaults</button>
       </form>
     </aside>
 
@@ -174,6 +175,7 @@
         </details>
         <details>
           <summary>Inputs, assumptions and interpretation</summary>
+          <p>The Michigan preset traces the <a href="https://www.fsaeonline.com/app/MapViewer.aspx?mapid=eef9708f-405f-4190-b8f4-92192ce9ab04">official 2023 Formula SAE IC Endurance map</a> and assumes a flat course.</p>
           <p>CSV accepts <code>x,y</code> in meters or <code>latitude,longitude</code> in degrees, with optional <code>elevation_m</code>. Use one continuous GPX track segment or GeoJSON LineString. Short gaps between start and finish are closed. File content stays in your browser.</p>
           <p>The preset mass, power, aerodynamics and fuel parameters are engineering assumptions for the demo. This model omits detailed gearing, transient engine behavior, traffic and sensor error, and it segments the circuit from calculated traces. Calibrate it against GPS speed, injector and measured refill data before reporting vehicle fuel savings. Results show the modeled time–fuel tradeoff in seconds and grams per lap.</p>
           <p>Modeling reference <a href="https://github.com/TUMFTM/laptime-simulation">TUM quasi-steady-state lap simulation</a>.</p>

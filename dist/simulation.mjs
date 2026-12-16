@@ -1,3 +1,5 @@
+import {michigan2023Centerline} from './michigan-2023-ic.mjs';
+
 const G = 9.81;
 const RHO = 1.20;
 const GASOLINE_G_PER_L = 745;
@@ -5,10 +7,11 @@ const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const smooth = value => clamp(value, 0, 1) ** 2 * (3 - 2 * clamp(value, 0, 1));
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 export const defaults = Object.freeze({
-  mass: 285, power: 56, cd: 0.95, area: 0.95, top: 120, grip: 1.25, brake: 1.15,
-  drive: 0.80, rr: 0.017, efficiency: 0.90, bsfc: 315, idle: 0.36,
-  budget: 0.45, laps: 16, maxCut: 55
+  mass: 300, power: 56, cd: 0.95, area: 0.95, top: 105, grip: 1.15, brake: 1.25,
+  drive: 0.97, rr: 0.017, efficiency: 0.92, bsfc: 300, idle: 0.25,
+  budget: 0.06, laps: 7, maxCut: 76
 });
+export const defaultPreset = 'michigan';
 
 function rounded(points, tangents) {
   return points.flatMap(([x, y], i) => {
@@ -26,6 +29,11 @@ function rounded(points, tangents) {
 }
 
 export const presets = {
+  michigan: {
+    name: '2023 Michigan IC Endurance',
+    type: 'Digitized event circuit',
+    points: michigan2023Centerline
+  },
   technical: {name: 'Technical Endurance', points: rounded(
     [[20, 0], [145, 0], [160, 45], [242, 58], [277, 120], [249, 171], [160, 155], [127, 211],
      [49, 214], [31, 166], [81, 132], [46, 88], [-12, 69], [-25, 17]],

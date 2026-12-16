@@ -1,4 +1,4 @@
-import {defaults, presets, prepareTrack, parseTrack, runSimulation} from './simulation.mjs';
+import {defaults, defaultPreset, presets, prepareTrack, parseTrack, runSimulation} from './simulation.mjs';
 
 const $ = id => document.getElementById(id);
 const fields = {
@@ -49,8 +49,8 @@ let imported = null, result = null, selected = 0, timer = null, importCounter = 
 
 function getTrack() {
   if ($('preset').value==='imported' && imported) return imported;
-  const p=presets[$('preset').value]??presets.technical;
-  return prepareTrack(p.points,p.name);
+  const p=presets[$('preset').value]??presets[defaultPreset];
+  return prepareTrack(p.points,p.name,p.type);
 }
 
 function getCar() {
@@ -408,8 +408,9 @@ $('preset').addEventListener('change',()=>{
   simulate();
 });
 $('reset').addEventListener('click',()=>{
+  importCounter++;
   Object.entries(defaults).forEach(([k,v])=>$(k).value=v);
-  $('preset').value='technical';
+  $('preset').value=defaultPreset;
   $('track-file').value='';
   setMessage($('import-message'),'');
   simulate();
@@ -448,4 +449,5 @@ document.querySelectorAll('.phases button').forEach(b=>b.addEventListener('click
   if(i>=0){setLap(i);}
 }));
 
+$('preset').value=defaultPreset;
 simulate();
