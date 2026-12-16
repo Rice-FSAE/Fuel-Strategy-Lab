@@ -3,22 +3,22 @@ import {defaults, presets, prepareTrack, parseTrack, runSimulation} from './simu
 const $ = id => document.getElementById(id);
 const fields = {
   primary: [
-    ['mass','Mass incl. driver','kg',140,2200,1],['power','Peak wheel power','kW',10,400,1],
-    ['cd','Drag coefficient','',.10,2.0,.01],['area','Frontal area','m²',.35,4.5,.01],
-    ['top','Speed ceiling','km/h',45,250,1],['grip','Lateral grip','g',.4,2.5,.01]
+    ['mass','Mass incl. driver','kg',140,2200],['power','Peak wheel power','kW',10,400],
+    ['cd','Drag coefficient','',.10,2.0],['area','Frontal area','m²',.35,4.5],
+    ['top','Speed ceiling','km/h',45,250],['grip','Lateral grip','g',.4,2.5]
   ],
   advanced: [
-    ['brake','Peak braking','g',.4,2.5,.01],['drive','Traction limit','g',.25,1.8,.01],
-    ['rr','Rolling coefficient','',.004,.045,.001],['efficiency','Drivetrain efficiency','',.65,1,.01],
-    ['bsfc','Fuel consumption','g/kWh',190,520,1],['idle','Base firing fuel','g/s',.05,2.5,.01]
+    ['brake','Peak braking','g',.4,2.5],['drive','Traction limit','g',.25,1.8],
+    ['rr','Rolling coefficient','',.004,.045],['efficiency','Drivetrain efficiency','',.65,1],
+    ['bsfc','Fuel consumption','g/kWh',190,520],['idle','Base firing fuel','g/s',.05,2.5]
   ],
   learning: [
-    ['budget','Time-loss budget','s/lap',0,4,.01],['laps','Practice laps','laps',5,36,1],
-    ['maxCut','Maximum torque cut','%',10,80,1]
+    ['budget','Time-loss budget','s/lap',0,4],['laps','Practice laps','laps',5,36,1],
+    ['maxCut','Maximum torque cut','%',10,80]
   ]
 };
 for (const [group, config] of Object.entries(fields)) {
-  for (const [key,label,unit,min,max,step] of config) {
+  for (const [key,label,unit,min,max,step='any'] of config) {
     const field = document.createElement('div');
     field.className='field';
     const caption = document.createElement('label');
@@ -27,7 +27,7 @@ for (const [group, config] of Object.entries(fields)) {
     const box=document.createElement('div');
     box.className='input-wrap';
     const input=document.createElement('input');
-    Object.assign(input,{type:'number',id:key,name:key,min,max,step,value:defaults[key],required:true,inputMode:'decimal'});
+    Object.assign(input,{type:'number',id:key,name:key,min,max,step,value:defaults[key],required:true,inputMode:step===1?'numeric':'decimal'});
     if(unit) {
       const suffix=document.createElement('span');
       suffix.className='unit';
@@ -200,14 +200,24 @@ function play(){
 }
 
 function simulate(){
+  const invalid=$('setup-form').querySelector('input[type=number]:invalid');
+  if(invalid){
+    const label=invalid.labels[0].textContent;
+    const reminder=invalid.id==='efficiency'?' Enter 0.92 for 92%.':'';
+    setMessage($('setup-status'),label+' — '+invalid.validationMessage+reminder);
+    invalid.closest('details')?.setAttribute('open','');
+    invalid.reportValidity();
+    return;
+  }
   stop();
+  const car=getCar();
   const button=$('run');
   button.disabled=true;
   button.textContent='Simulating…';
   setMessage($('setup-status'),'');
   window.requestAnimationFrame(()=>window.setTimeout(()=>{
     try{
-      result=runSimulation(getTrack(),getCar());
+      result=runSimulation(getTrack(),car);
       renderResults();
       $('progress').value=0;
       setLap(result.history.length-1);
@@ -393,10 +403,6 @@ $('setup-form').addEventListener('submit',event=>{event.preventDefault();simulat
 $('setup-form').addEventListener('input',event=>{
   if(event.target.type==='number')setMessage($('setup-status'),'Settings changed. Run to update the results.',true);
 });
-$('setup-form').addEventListener('invalid',()=>{
-  document.querySelector('.advanced').open=true;
-  setMessage($('setup-status'),'Check the allowed range for the highlighted setting.');
-},true);
 $('preset').addEventListener('change',()=>{
   setMessage($('import-message'),'');
   simulate();
