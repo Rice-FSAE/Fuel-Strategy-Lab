@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#072170">
+  <meta name="description" content="Rice Racing's Formula SAE simulator for route-learning torque control, fuel saved and lap-time cost.">
+  <title>Fuel Strategy Lab | Rice Racing</title>
+  <link rel="icon" href="./assets/rice-racing-mark.png" type="image/png">
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.mjs"></script>
+</head>
+<body>
+<header class="masthead">
+  <div class="head-inner">
+    <a class="brand" href="#home" aria-label="Rice Racing simulator home">
+      <img src="./assets/rice-racing-lockup.png" alt="Rice Racing" width="112" height="69">
+    </a>
+    <nav aria-label="Page sections">
+      <a href="#results">Results</a>
+      <a href="#learning">Learning</a>
+      <a href="#methods">Method</a>
+    </nav>
+  </div>
+</header>
+<main id="home">
+  <section class="intro" aria-labelledby="page-title">
+    <div class="intro-inner">
+      <div>
+        <p class="eyebrow">Formula SAE · Route-learning torque control</p>
+        <h1 id="page-title">Fuel Strategy Lab</h1>
+        <p class="intro-copy">Run a car on a circuit. See where the software learns to ease off, how much fuel it saves, and what that costs on the stopwatch.</p>
+      </div>
+      <div class="session-chip"><span class="dot"></span><span><strong>Simulation</strong><small>Results from a vehicle model</small></span></div>
+    </div>
+  </section>
+
+  <div class="workspace">
+    <aside class="setup panel" aria-labelledby="setup-title">
+      <div class="setup-heading">
+        <p class="eyebrow">Run configuration</p>
+        <h2 id="setup-title">Set up your test</h2>
+        <p>Start with the illustrative RR01 setup or enter your own car and circuit.</p>
+      </div>
+      <form id="setup-form">
+        <fieldset>
+          <legend>Circuit</legend>
+          <label class="select-label" for="preset">Track source</label>
+          <div class="select-wrap"><select id="preset">
+            <option value="technical">Technical Endurance (synthetic)</option>
+            <option value="flow">Fast Test Circuit (synthetic)</option>
+            <option value="imported" disabled>Imported circuit</option>
+          </select></div>
+          <div class="import-row">
+            <label class="file-label" for="track-file">Import track</label>
+            <input id="track-file" class="sr-only" type="file" accept=".csv,.gpx,.geojson,.json">
+            <button type="button" id="template" class="text-button">Sample CSV</button>
+          </div>
+          <small>GPX, GeoJSON LineString, or CSV. Upload one closed lap.</small>
+          <p class="message" id="import-message" aria-live="polite"></p>
+        </fieldset>
+        <fieldset>
+          <legend>Car parameters</legend>
+          <div class="field-grid" id="primary-fields"></div>
+          <details class="advanced">
+            <summary>Grip, braking &amp; fuel model</summary>
+            <div class="field-grid" id="advanced-fields"></div>
+          </details>
+        </fieldset>
+        <fieldset>
+          <legend>Learning settings</legend>
+          <div class="field-grid" id="learning-fields"></div>
+          <small>Practice budget includes two baseline laps. Validation follows separately.</small>
+        </fieldset>
+        <p id="setup-status" class="message" aria-live="polite"></p>
+        <button class="run-button" type="submit" id="run">Run simulation</button>
+        <button class="reset-button" type="button" id="reset">Reset to RR01 example</button>
+      </form>
+    </aside>
+
+    <div class="dashboard">
+      <section id="results" aria-labelledby="results-title">
+        <div class="section-top">
+          <div><p class="eyebrow">Baseline vs. learned</p><h2 id="results-title">Session results</h2></div>
+          <button type="button" class="secondary" id="download">Export results CSV</button>
+        </div>
+        <div class="metrics" id="metrics"></div>
+
+        <div class="track-panel panel">
+          <div class="panel-head">
+            <div><p class="eyebrow">Circuit view</p><h3 id="track-name">Technical Endurance</h3></div>
+            <span id="track-description" class="track-description"></span>
+          </div>
+          <div class="canvas-track">
+            <canvas id="track" aria-label="Track map with eligible and selected torque-reduction zones"></canvas>
+          </div>
+          <div class="legend track-legend">
+            <span><i class="swatch base"></i>Centerline</span>
+            <span><i class="swatch eligible"></i>Eligible zone</span>
+            <span><i class="swatch gold"></i>Torque trim in selected lap</span>
+            <span><i class="swatch white"></i>Car position</span>
+          </div>
+          <div class="progress">
+            <label for="progress">Lap position</label>
+            <input type="range" min="0" value="0" max="100" id="progress">
+            <output id="position"></output>
+          </div>
+          <div class="track-note" id="track-note"></div>
+        </div>
+
+        <section class="panel compare" aria-labelledby="comparison-title">
+          <div class="panel-head">
+            <div><h3 id="comparison-title">Compare the three maps</h3><p>Each row uses the same car and simulated conditions.</p></div>
+          </div>
+          <div class="table-scroll"><table id="comparison"></table></div>
+          <p class="comparison-note" id="comparison-note"></p>
+        </section>
+      </section>
+
+      <section id="learning" aria-labelledby="learning-title">
+        <div class="section-top learning-header">
+          <div><p class="eyebrow">From first lap to deployment</p><h2 id="learning-title">Learning replay</h2></div>
+          <button type="button" class="secondary" id="play">Play learning</button>
+        </div>
+        <div class="panel learning-panel">
+          <div class="phases" aria-label="Replay stages">
+            <button data-phase="Baseline" type="button">Baseline</button>
+            <button data-phase="Learning" type="button">Practice</button>
+            <button data-phase="Validation" type="button">Validation</button>
+            <button data-phase="Active" type="button">In use</button>
+          </div>
+          <div class="lap-control">
+            <button type="button" id="previous" class="secondary">Previous</button>
+            <label for="lap" class="sr-only">Select a learning lap</label>
+            <input type="range" min="1" id="lap">
+            <button type="button" id="next" class="secondary">Next</button>
+          </div>
+          <div class="lap-summary" id="lap-summary" aria-live="polite"></div>
+          <div id="trial-feedback" class="trial-feedback" hidden></div>
+          <div class="chart-wrap">
+            <canvas id="learning-chart" aria-label="Fuel saved on each simulated lap and predicted fuel savings of the evolving map"></canvas>
+          </div>
+          <div class="legend chart-legend"><span><i class="swatch blue"></i>Predicted savings for the next map</span><span><i class="swatch gold"></i>Measured in the simulation</span></div>
+          <details class="lap-log">
+            <summary>See every lap</summary>
+            <div class="table-scroll"><table id="history"></table></div>
+          </details>
+        </div>
+      </section>
+
+      <section class="panel telemetry" aria-labelledby="telemetry-title">
+        <div class="panel-head">
+          <div><h3 id="telemetry-title">Speed and torque by distance</h3><p>Compare the selected lap with the baseline. Gold shading marks a commanded torque reduction.</p></div>
+        </div>
+        <div class="chart-wrap"><canvas id="speed-chart" aria-label="Baseline and selected speed across lap distance with reductions marked"></canvas></div>
+        <div class="legend telemetry-legend"><span><i class="swatch eligible"></i>Baseline speed</span><span><i class="swatch blue"></i>Selected lap speed</span><span><i class="swatch gold"></i>Torque trim</span></div>
+        <details class="lap-log">
+          <summary>Inspect the final map by zone</summary>
+          <div class="table-scroll"><table id="zones"></table></div>
+        </details>
+      </section>
+
+      <section id="methods" class="panel methods" aria-labelledby="method-title">
+        <p class="eyebrow">Engineering assumptions</p>
+        <h2 id="method-title">How the model works</h2>
+        <details open>
+          <summary>Vehicle and track physics</summary>
+          <p>The simulator resamples the centerline at about 5 m and estimates curvature and grade. A forward and backward speed solver sets the pace from wheel power, cornering grip, braking, rolling resistance and drag. It integrates a simplified fuel model using the entered brake-specific fuel consumption, drivetrain efficiency and a firing-engine fuel term. Fuel cut on overrun is approximated. Entry is a flying lap, and the software calculates average speed.</p>
+        </details>
+        <details>
+          <summary>From baseline to learned map</summary>
+          <p>Two baseline passes identify braking points and eligible straight ends. The nominal physics model predicts seconds lost and grams saved at each trial cut. During practice, an uncertainty-aware search picks one torque experiment in an eligible zone per lap. Gaussian processes use its simulated result to correct the original time and fuel predictions. A discrete optimizer allocates the pace budget across the zones. The replay flags map stability when the suggested cuts hold for three consecutive practice laps. The plant has a reproducible mismatch in effective power, drag, grip and fuel conversion so the learner has something to correct.</p>
+          <p>The fixed comparison applies one cut level in all eligible zones and is tuned in the simulation to the same time budget. Full-lap validation checks the learned map and backs off if needed. The map remains fixed in the final run.</p>
+        </details>
+        <details>
+          <summary>Inputs, assumptions and interpretation</summary>
+          <p>CSV accepts <code>x,y</code> in meters or <code>latitude,longitude</code> in degrees, with optional <code>elevation_m</code>. Use one continuous GPX track segment or GeoJSON LineString. Short gaps between start and finish are closed. File content stays in your browser.</p>
+          <p>The preset mass, power, aerodynamics and fuel parameters are engineering assumptions for the demo. This model omits detailed gearing, transient engine behavior, traffic and sensor error, and it segments the circuit from calculated traces. Calibrate it against GPS speed, injector and measured refill data before reporting vehicle fuel savings. Results show the modeled time–fuel tradeoff in seconds and grams per lap.</p>
+          <p>Modeling reference <a href="https://github.com/TUMFTM/laptime-simulation">TUM quasi-steady-state lap simulation</a>.</p>
+        </details>
+      </section>
+    </div>
+  </div>
+</main>
+<footer><div><strong>Rice Racing</strong><span>Formula SAE · Fuel Strategy Lab</span></div><a href="#home">Back to top</a></footer>
+</body>
+</html>
